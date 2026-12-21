@@ -47,7 +47,7 @@ private:
 public:
     Dense_Layer(const Tensor2D& i , const Tensor2D& o , int hid  ):
         x(i),
-        y(i), 
+        y(o), 
         hs(hid), 
         w1((i.col()*hs), 0.00f),
         b1(hs, 0.00f),
@@ -58,36 +58,36 @@ public:
     vector<float> tempx = x.value();
         
     
-    void RelU(){
-        for(float& i : tempx){
+    void RelU(vector<float>& x1){
+        for(float& i : x1){
             if( i < 0.00f){
                 i = 0.00f;
             }
         }
     } 
 
-    vector<float> dot(const vector<float>& w) const{
+    vector<float> dot(vector<float>& vec,const vector<float>& w , int in_size, int out_size) const {
         int r = 0 , c = 0;
         float sum = 0.00f;
         vector<float> d;
-        for(const float& a : tempx){
-            sum += a*w[r + c*x.col()];
-            c++;
-            if((c+1) % x.col() == 0){
-                d.emplace_back(sum);
-                r++;
+        for(r = 0 ; r < out_size ; r ++){
+            sum = 0.00f;
+            for( c = 0 ; c < in_size ; c++){
+                sum += vec[c] * w[c + r*in_size]; // vec is only affected by c so it never overflows
+
             }
+            d.emplace_back(sum);
         }
         return d;
     }
 
-    void vadd(vector<float>& a , vector<float>& b ){
-        int r = 0 , c = 0;
+    void vadd(vector<float>& a , vector<float>& b ,int size){
+        int c = 0;
         if(!(a.empty())){
             for(float& t : a){
                 t = t + b[c];
                 c++;
-                if((c+1) % x.col() == 0){
+                if(c % size == 0){
                     c = 0;
                 }
             }
@@ -98,11 +98,12 @@ public:
     }
 
     float max(const vector<float>& a) const{
-        float m = a[0] ;
+        
         if(a.empty()){
             throw invalid_argument("Argument empty");
         }
         else{
+            float m = a[0] ;
             for (const float& t : a)
             {
                 if(m < t){
@@ -115,18 +116,47 @@ public:
     }
 
 
-    vector<float> softmax(){
-        
+    void softmax(vector<float>& x1) {
+        float mx = max(x1) , sume = 0;
+        for(const float& t : x1){
+            sume += exp(t-mx);
+        }
+        for(float& t : x1){
+            t = exp(t-mx)/sume;
+        }
     }
 
 
     vector<float> forward(){
+        vector<float> x1 = dot(tempx , w1 , x.col() , hs);
+        vadd( x1, b1 , hs); // matching b1s size (hs)
+        RelU(x1); 
 
+        vector<float> x2 = dot(x1 , w2 , hs , y.col());
+        vadd(x2 , b2, y.col());// matching b2s size (y.col)
+        softmax(x2);
+
+        return x2;
+    }
+
+    vector<float> show(){
+        return tempx;
     }
 };
 
 
 int main(){
+    auto x = Tensor2D::create({1.0f, 2.0f}, 1, 2);
+    auto y = Tensor2D::create({0.0f, 1.0f, 0.0f}, 1, 3);
 
+    if (x && y) {
+        Dense_Layer nn(*x, *y, 4); // 2 inputs -> 4 hidden -> 3 outputs
+        vector<float> out = nn.forward();
+
+        for (float val : out) {
+            cout << val << " ";
+        }
+        cout << endl; // Outputs: 0.333333 0.333333 0.333333
+    }
     return 0;
 }
