@@ -3,6 +3,7 @@
 #include<optional>// This makes that it can return something or nothing at all
 #include<vector>
 #include<cmath>
+#include<chrono> // for nanosecond time and used in seed generation
 
 using namespace std;
 
@@ -40,7 +41,7 @@ private:
     const Tensor2D& x, y;
     int hs;
     vector<float> w1 , w2 , b1 , b2;
-
+    unsigned int seed;
     
     
     
@@ -48,15 +49,36 @@ public:
     Dense_Layer(const Tensor2D& i , const Tensor2D& o , int hid  ):
         x(i),
         y(o), 
-        hs(hid), 
-        w1((i.col()*hs), 0.00f),
-        b1(hs, 0.00f),
-        b2(o.col(), 0.00f),
-        w2((hs*o.col()), 0.00f)
-    {}
+        hs(hid),
+        seed(static_cast<unsigned int>(
+            chrono::duration_cast<chrono::nanoseconds>(
+                chrono::high_resolution_clock::now().time_since_epoch()
+            ).count()
+        ))
+          
+    {
+        w1.reserve(i.col()*hs);
+        rand_gen(w1 , i.col()*hs , -0.1f , 0.1f);
+        b1.reserve(hs);
+        rand_gen(b1 , hs , -0.1f , 0.1f);
+
+        w2.reserve(hs*o.col());
+        rand_gen(w2 , hs*o.col() , -0.1f , 0.1f);
+        b2.reserve(o.col());
+        rand_gen(b2 , o.col() , -0.1f , 0.1f);
+    }
 
     vector<float> tempx = x.value(), z1 , z2 , a1 , a2;
+     
+    void rand_gen(vector<float>& w,int size ,float a , float b) {
         
+        for(int i = 0 ; i < size ; i++){
+            seed = (1664525u * seed + 1013904223u);
+            float u = static_cast<float>(seed) / 4294967296.0f;
+            w.emplace_back(a + u * (b - a));
+        }
+    
+    }
     
     vector<float> RelU(vector<float>& x1) const{
         vector<float> temp;
@@ -242,6 +264,30 @@ public:
 };
 
 int main(){
+    auto x = Tensor2D::create({0.0f, 0.0f,
+                               0.0f, 1.0f,
+                               1.0f, 0.0f,
+                               1.0f, 1.0f}, 4, 2);
+
+    auto y = Tensor2D::create({1.0f, 0.0f,
+                               0.0f, 1.0f,
+                               0.0f, 1.0f,
+                               1.0f, 0.0f}, 4, 2);
+
+    if (!x || !y) {
+        return 1;
+    }
+
+    Dense_Layer model(*x, *y, 8);
+
+    for (int epoch = 0; epoch < 5000; epoch++) {
+        model.fullc(0.1f);
+    }
+
+    vector<float> preds = model.forward();
+    for (int i = 0; i < 4; i++) {
+        cout << preds[i * 2] << " " << preds[i * 2 + 1] << "\n";
+    }
 
     return 0;
 }
