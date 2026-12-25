@@ -157,6 +157,10 @@ public:
     vector<float> softmax(vector<float>& x1) {
         vector<float> temp;
         float mx = max(x1) , sume = 0;
+        
+
+
+
         for(const float& t : x1){
             sume += exp(t-mx);
         }
@@ -229,10 +233,11 @@ public:
         hidden_error = dot(error_slope , Trans2D(w2, hs, y.col()), x.row() , y.col() , hs);
         hidden_slope = neumul(hidden_error , RelU_grad(z1));
 
-        w2 = scale(sub(w2 , (dot(Trans2D(a1 , x.row() , hs) ,error_slope, hs ,x.row() , y.col() ))),lr);
-        b2 = scale(sub(b1,collapse_sum(error_slope , x.row() , y.col())) , lr);
+        w2 = sub(w2 , scale(dot(Trans2D(a1 , x.row() , hs) ,error_slope, hs ,x.row() , y.col() ), lr));
+        b2 = sub(b2,scale(collapse_sum(error_slope , x.row() , y.col()), lr));
 
-        
+        w1 = sub(w1 , scale(dot(Trans2D(tempx , x.row() , x.col()) , hidden_slope , x.col() , x.row() , hs ) , lr ));
+        b1 = sub(b1 , scale(collapse_sum(hidden_slope , x.row() , hs), lr));
     }
 
     vector<float> show(){
