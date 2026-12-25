@@ -11,7 +11,7 @@ Mostly to stop treating `.backward()` like a black box. I wanted to actually der
 
 ---
 
-## What's Inside (`Model-1_4.cpp`)
+## What's Inside (`Model-1.cpp`)
 * **`Tensor2D`** — Lightweight 2D wrapper over a flat `std::vector<float>` with `std::optional` shape validation (`create()` returns `nullopt` if `r * c != size`). Returns `const vector<float>&` to avoid copying every epoch.
 * **`Dense_Layer`** — Handles weights/biases (`w1`, `b1`, `w2`, `b2`), activations, forward pass, and full backprop in one class.
 * **Custom PRNG (`rand_gen`)** — Simple linear congruential generator seeded via `high_resolution_clock` nanoseconds for uniform weight init in `[-0.1, 0.1]`.
