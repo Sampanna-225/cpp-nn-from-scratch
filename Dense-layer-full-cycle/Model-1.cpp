@@ -245,15 +245,8 @@ public:
     }
 
     void fullc(float lr) {
-        float elr;
+        float elr = (x.col() > 32) ? lr * (32.0f / static_cast<float>(x.col())) : lr;
         vector<float> error_slope ,hidden_error ,  hidden_slope ;
-
-        if(x.col() > 32){
-            elr = lr/x.col();
-        }
-        else{
-            elr = lr;
-        }
 
         error_slope = sub( forward() , y.value());
 
