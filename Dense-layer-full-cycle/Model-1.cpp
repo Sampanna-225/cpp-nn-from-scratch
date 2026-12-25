@@ -31,7 +31,7 @@ public:
         return co;
     }
 
-    vector<float> value() const{
+    const vector<float>& value() const{
         return data;
     }
 };
@@ -68,7 +68,7 @@ public:
         rand_gen(b2 , o.col() , -0.1f , 0.1f);
     }
 
-    vector<float> tempx = x.value(), z1 , z2 , a1 , a2;
+    vector<float> z1 , z2 , a1 , a2;
      
     void rand_gen(vector<float>& w,int size ,float a , float b) {
         
@@ -188,7 +188,7 @@ public:
 
 
     vector<float> forward(){
-        vector<float> x1 = dot(tempx , w1 , x.row(), x.col() , hs);
+        vector<float> x1 = dot(x.value() , w1 , x.row(), x.col() , hs);
         vadd( x1, b1 , hs); // matching b1s size (hs)
         z1 = x1;
         a1  = RelU(x1);
@@ -245,21 +245,30 @@ public:
     }
 
     void fullc(float lr) {
+        float elr;
         vector<float> error_slope ,hidden_error ,  hidden_slope ;
+
+        if(x.col() > 32){
+            elr = lr/x.col();
+        }
+        else{
+            elr = lr;
+        }
+
         error_slope = sub( forward() , y.value());
 
         hidden_error = dot(error_slope , Trans2D(w2, hs, y.col()), x.row() , y.col() , hs);
         hidden_slope = neumul(hidden_error , RelU_grad(z1));
 
-        w2 = sub(w2 , scale(dot(Trans2D(a1 , x.row() , hs) ,error_slope, hs ,x.row() , y.col() ), lr));
-        b2 = sub(b2,scale(collapse_sum(error_slope , x.row() , y.col()), lr));
+        w2 = sub(w2 , scale(dot(Trans2D(a1 , x.row() , hs) ,error_slope, hs ,x.row() , y.col() ), elr));
+        b2 = sub(b2,scale(collapse_sum(error_slope , x.row() , y.col()), elr));
 
-        w1 = sub(w1 , scale(dot(Trans2D(tempx , x.row() , x.col()) , hidden_slope , x.col() , x.row() , hs ) , lr ));
-        b1 = sub(b1 , scale(collapse_sum(hidden_slope , x.row() , hs), lr));
+        w1 = sub(w1 , scale(dot(Trans2D(x.value() , x.row() , x.col()) , hidden_slope , x.col() , x.row() , hs ) , elr ));
+        b1 = sub(b1 , scale(collapse_sum(hidden_slope , x.row() , hs), elr));
     }
 
     vector<float> show(){
-        return tempx;
+        return x.value();
     }
 };
 
