@@ -60,6 +60,7 @@ public:
     
     vector<float> RelU(vector<float>& x1) const{
         vector<float> temp;
+        temp.reserve(x1.size());
         for(const float& i : x1){
             if( i < 0.00f){
                 temp.emplace_back(0.00f);
@@ -74,6 +75,7 @@ public:
 
     vector<float> RelU_grad(vector<float>& x1) const{
         vector<float> temp;
+        temp.reserve(x1.size());
         for(const float& i : x1){
             if( i < 0.00f){
                 temp.emplace_back(0.00f);
@@ -89,6 +91,7 @@ public:
     vector<float> dot(const vector<float>& vec,const vector<float>& w , int in_size, int com , int out_size) const {
         int i , j , k;
         vector<float> temp;
+        temp.reserve(in_size*out_size);
         
         // Works by column finishes the column first and next row not like the textbook style matrix multiplication precess we learned but the concept is same.
         for(j = 0 ; j < in_size ; j++){
@@ -122,6 +125,7 @@ public:
 
     vector<float> sub(const vector<float>& a ,const vector<float>& b) const{
         vector<float> temp ;
+        temp.reserve(a.size());
         float diff;
         if(a.empty() || b.empty()){
             throw invalid_argument("Argument Empty");
@@ -135,38 +139,28 @@ public:
         return temp;
     }
 
-    float max(const vector<float>& a) const{
-        
-        if(a.empty()){
-            throw invalid_argument("Argument empty");
-        }
-        else{
-            float m = a[0] ;
-            for (const float& t : a)
-            {
-                if(m < t){
-                    m = t;
+
+    vector<float> softmax(vector<float>& x1 , int row , int col) {
+        vector<float> temp;
+        temp.reserve(row*col);
+        float mx = 1e-17f , sume = 0; // setting the max very low to tackle the max value being negative
+        int i , j ;
+        for( i = 0 ; i < row ; i++){
+            sume = 0;
+            mx = x1[i*col];
+            for ( j = 0 ; j < col ; j++){
+                if(mx < x1[j + i*col]){
+                    mx =  x1[j + i*col];
                 }
             }
-        
-            return m;
+            for(j = 0 ; j < col ; j++){
+                sume += exp(x1[j + i*col] - mx);
+            }
+            for( j = 0 ; j < col ; j++){
+                temp.emplace_back(exp(x1[j + i*col] - mx) / sume);
+            }
         }
-    }
 
-
-    vector<float> softmax(vector<float>& x1) {
-        vector<float> temp;
-        float mx = max(x1) , sume = 0;
-        
-
-
-
-        for(const float& t : x1){
-            sume += exp(t-mx);
-        }
-        for(const float& t : x1){
-            temp.emplace_back(exp(t-mx)/sume);
-        }
         return temp;
     }
 
@@ -179,7 +173,7 @@ public:
         vector<float> x2 = dot(a1 , w2 , x.row() ,hs , y.col());
         vadd(x2 , b2, y.col());// matching b2s size (y.col)
         z2 = x2;
-        a2  =  softmax(x2);
+        a2  =  softmax(z2 , x.row() , y.col());
         return a2;
     }
 
@@ -199,6 +193,7 @@ public:
 
     vector<float> neumul(const vector<float>& a , const vector<float>& b) const{
         vector<float> temp;
+        temp.reserve(a.size());
         for (int i = 0 ; i < a.size() ; i++){
             temp.emplace_back(a[i]*b[i]);
         }
@@ -220,6 +215,7 @@ public:
 
     vector<float> scale(const vector<float>& a , float m) const{
         vector<float> temp ;
+        temp.reserve(a.size());
         for (const float& t : a){
             temp.emplace_back(t*m);
         }
