@@ -32,5 +32,5 @@ Because Categorical Cross-Entropy and Softmax cancel out when differentiated tog
 
 ## Quick Run
 ```bash
-g++ -std=c++17 -O2 Model-1_4.cpp -o model
+g++ -std=c++17 -O2 Model-1.cpp -o model
 ./model
